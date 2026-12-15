@@ -122,6 +122,26 @@ dialog form{margin:0;text-align:right;background:#111}dialog form button{backgro
 .foot{position:relative;text-align:center;color:var(--mutd);font-size:13px;padding:8px 16px 28px}
 @media(max-width:820px){.hero{grid-template-columns:1fr}.art{order:-1;margin-bottom:4px}.mini{width:min(78%,360px)}.how{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-delay:0s!important;transition:none!important}.mini .scan{display:none}.mini .stamp{opacity:1;transform:rotate(-9deg)}}
+
+.art{flex-direction:column;align-items:center;gap:26px}
+.live{width:min(100%,470px);background:rgba(3,33,15,.72);border:1px solid #1d5a3a;border-radius:16px;padding:16px 18px 14px;box-shadow:0 18px 40px -22px #000;backdrop-filter:blur(6px);font-size:14.5px;color:#cfe3d6}
+.live h3{margin:0 0 10px;font:700 13px/1 var(--disp);letter-spacing:.08em;color:var(--gold);display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.live h3::before{content:"";width:8px;height:8px;border-radius:50%;background:#2ee57a;box-shadow:0 0 0 0 #2ee57a88;animation:pulso 1.8s infinite}
+@keyframes pulso{70%{box-shadow:0 0 0 9px #2ee57a00}100%{box-shadow:0 0 0 0 #2ee57a00}}
+.live ul{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.live li{display:flex;align-items:center;gap:10px;opacity:.28;transition:opacity .4s}
+.live li i{flex:none;width:18px;height:18px;border-radius:50%;border:2px solid #2b6a47;display:grid;place-items:center}
+.live li i svg{width:11px;height:11px;stroke:#04301c;stroke-width:4;fill:none;stroke-linecap:round;stroke-linejoin:round;opacity:0}
+.live li code{font:600 12.5px ui-monospace,Consolas,monospace;color:var(--gold)}
+.live li.on{opacity:1}.live li.ok i{background:var(--gold);border-color:var(--gold)}.live li.ok i svg{opacity:1}
+.live li.fim{color:#fff;font-weight:700}.live li.fim.ok i{background:#2ee57a;border-color:#2ee57a}
+.live small{display:block;margin-top:10px;color:var(--mutd);font-size:12px}
+.cnt{display:inline-flex;align-items:center;gap:10px;margin:18px 0 0;padding:9px 16px;border:1px solid #1d5a3a;border-radius:99px;background:rgba(3,33,15,.6);font-size:15px;color:#cfe3d6}
+.cnt b{font:800 22px/1 var(--disp);color:var(--gold);font-variant-numeric:tabular-nums}
+.cnt svg{width:18px;height:18px;stroke:var(--gold);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#intro{background:#021f12}#intro video{width:100%;height:100%;object-fit:contain;display:block;background:#021f12}
+@media(max-width:820px){.live{display:none}}
+@media(prefers-reduced-motion:reduce){.live li{opacity:1}.live li i svg{opacity:1}}
 </style></head><body>
 <div class="top"><img id="tl" alt=""><div><b>Certificados LADH</b><small>Liga Acadêmica de Direitos Humanos · UFF</small></div></div>
 <main class="wrap" id="app"></main>
@@ -248,14 +268,37 @@ function intro(){
   if(vista||matchMedia("(prefers-reduced-motion:reduce)").matches){document.body.classList.add("go");return}
   try{sessionStorage.setItem("ladh_intro","1")}catch(e){}
   const el=document.createElement("div");el.id="intro";
-  el.innerHTML='<button class="skip" id="skip">Pular</button><div><img alt="" src="data:image/png;base64,'+ASS.emb_P+'"><div class="l1" id="l1"></div><div class="l2" id="l2">Certificados digitais com validação por QR Code</div><div class="bar"><i></i></div></div>';
+  el.innerHTML='<button class="skip" id="skip">Pular</button><video id="iv" muted playsinline preload="auto" aria-hidden="true"></video><div id="itx" hidden><img alt="" src="data:image/png;base64,'+ASS.emb_P+'"><div class="l1" id="l1"></div><div class="l2" id="l2">Certificados digitais com validação por QR Code</div><div class="bar"><i></i></div></div>';
   document.body.appendChild(el);
-  const txt="Liga Acadêmica de Direitos Humanos";let i=0,fim=false;
+  const iv=$("#iv"),itx=$("#itx");iv.hidden=true;
+  const txt="Liga Acadêmica de Direitos Humanos";let i=0,fim=false,typ=null;
   const tm=[];const T=(f,ms)=>tm.push(setTimeout(f,ms));
-  const typ=setInterval(()=>{$("#l1").textContent=txt.slice(0,++i);if(i>=txt.length)clearInterval(typ)},34);
-  T(()=>$("#l2").classList.add("on"),1500);
-  const sair=()=>{if(fim)return;fim=true;clearInterval(typ);tm.forEach(clearTimeout);el.classList.add("out");document.body.classList.add("go");setTimeout(()=>el.remove(),800)};
-  T(sair,3400);$("#skip").onclick=sair;$("#skip").focus();
+  const sair=()=>{if(fim)return;fim=true;clearInterval(typ);tm.forEach(clearTimeout);try{iv.pause()}catch(e){}el.classList.add("out");document.body.classList.add("go");setTimeout(()=>el.remove(),800)};
+  $("#skip").onclick=sair;$("#skip").focus();
+  /* abertura em texto: só aparece se o vídeo não puder tocar */
+  const reserva=()=>{if(fim||!itx.hidden)return;iv.hidden=true;itx.hidden=false;typ=setInterval(()=>{$("#l1").textContent=txt.slice(0,++i);if(i>=txt.length)clearInterval(typ)},34);
+    T(()=>$("#l2").classList.add("on"),1500);T(sair,3400)};
+  iv.src="intro.mp4";iv.hidden=false;itx.hidden=true;
+  iv.addEventListener("ended",sair);iv.addEventListener("error",reserva);
+  const pr=iv.play();if(pr&&pr.catch)pr.catch(reserva);
+  T(()=>{if(iv.currentTime<0.2)reserva()},2500);T(sair,8000);
+}
+
+/* painel "verificação ao vivo": passos acendem um a um depois da abertura */
+function vivo(){
+  const L=[...document.querySelectorAll("#lv li")];if(!L.length)return;
+  const reduz=matchMedia("(prefers-reduced-motion:reduce)").matches;
+  if(reduz){L.forEach(x=>x.classList.add("on","ok"));return}
+  const roda=()=>L.forEach((x,i)=>setTimeout(()=>{x.classList.add("on");setTimeout(()=>x.classList.add("ok"),i==L.length-1?250:520)},700+i*950));
+  if(document.body.classList.contains("go"))roda();else{const o=new MutationObserver(()=>{if(document.body.classList.contains("go")){o.disconnect();roda()}});o.observe(document.body,{attributes:true,attributeFilter:["class"]})}
+}
+/* total de certificados emitidos (só o número, sem dado de ninguém) */
+async function contador(){
+  try{const r=await sb.rpc("certificados_total");if(r.error||typeof r.data!=="number"||r.data<1)return;
+    const alvo=r.data,el=$("#cn"),box=$("#cnt");if(!el||!box)return;box.hidden=false;
+    if(matchMedia("(prefers-reduced-motion:reduce)").matches){el.textContent=alvo.toLocaleString("pt-BR");return}
+    const t0=performance.now(),dur=1400;const f=n=>{const k=Math.min(1,(n-t0)/dur),e=1-Math.pow(1-k,3);el.textContent=Math.round(alvo*e).toLocaleString("pt-BR");if(k<1)requestAnimationFrame(f)};requestAnimationFrame(f);
+  }catch(e){}
 }
 function abreVideo(){
   const u=VIDEO_URL,yt=u.match(/(?:youtu\.be\/|v=)([\w-]{11})/);
@@ -266,11 +309,13 @@ function home(){
   app.innerHTML='<section class="hero"><div><h1>Seu certificado da LADH, direto no celular.</h1><p class="lead">Digite seu CPF e sua data de nascimento. O PDF sai na hora, com QR Code para qualquer pessoa conferir se é verdadeiro.</p>'
    +'<form class="panel" id="f" novalidate><h2>Buscar meus certificados</h2><label for="cpf">CPF</label><input id="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" autocomplete="off"><label for="nasc">Data de nascimento</label><input id="nasc" type="date"><button class="gold" id="go" type="submit">Buscar certificados</button><div class="res" id="res"></div>'
    +'<p class="alt">Tem o código impresso no certificado? <button type="button" class="link" id="showcf">Conferir se é autêntico</button></p><div id="cfbox" hidden><label for="cod">Código do certificado</label><input id="cod" type="text" placeholder="LADH-XXXX-XXXX-XXXX" autocapitalize="characters"><button class="gold" id="cf" type="button" style="margin-top:12px">Conferir</button></div></form>'
-   +(VIDEO_URL?'<button class="vid" id="vid" type="button">▶ Assistir: como baixar seu certificado</button>':'')+'</div>'
-   +'<div class="art" aria-hidden="true"><div class="mini"><div class="bt"></div><div class="fr"></div><img class="em" src="data:image/png;base64,'+ASS.emb_P+'" alt=""><div class="t1">CERTIFICADO</div><div class="nm">Seu nome aparece aqui</div><div class="ln" style="top:63%"></div><div class="ln" style="top:67%;left:24%;right:24%"></div><div class="pill"></div><div class="qr"><canvas id="mq"></canvas></div><div class="scan"></div><div class="stamp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>Autêntico</div><div class="bb"></div></div></div></section>'
+   +(VIDEO_URL?'<button class="vid" id="vid" type="button">▶ Assistir: como baixar seu certificado</button>':'')+'<div><span class="cnt" id="cnt" hidden><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg><b id="cn">0</b><span>certificados emitidos e conferíveis</span></span></div></div>'
+   +'<div class="art" aria-hidden="true"><div class="mini"><div class="bt"></div><div class="fr"></div><img class="em" src="data:image/png;base64,'+ASS.emb_P+'" alt=""><div class="t1">CERTIFICADO</div><div class="nm">Seu nome aparece aqui</div><div class="ln" style="top:63%"></div><div class="ln" style="top:67%;left:24%;right:24%"></div><div class="pill"></div><div class="qr"><canvas id="mq"></canvas></div><div class="scan"></div><div class="stamp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>Autêntico</div><div class="bb"></div></div>'
+   +'<div class="live" aria-hidden="true"><h3>Verificação de exemplo</h3><ul id="lv"><li><i><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i><span>Lendo o código <code>LADH-EXEMPLO</code></span></li><li><i><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i><span>Conferindo o registro de emissão</span></li><li><i><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i><span>Comparando com o QR Code do PDF</span></li><li class="fim"><i><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i><span>Certificado autêntico</span></li></ul><small>É assim que o site confere qualquer certificado, na hora.</small></div></div></section>'
    +'<section class="how"><div><span>1</span><b>Inscreva-se no evento</b>Leia o QR Code do evento e preencha seus dados uma única vez.</div><div><span>2</span><b>Confirme sua presença</b>No dia, leia o QR Code de presença. Ele só funciona durante o horário do evento.</div><div><span>3</span><b>Baixe o certificado</b>Depois que a LADH liberar, ele aparece aqui, pronto para baixar.</div></section>'+LGPD;
   mascara($("#cpf"));try{desenhaQR($("#mq"),CERT_BASE+"?c=LADH-EXEMPLO")}catch(e){}
   if(VIDEO_URL)$("#vid").onclick=abreVideo;
+  vivo();contador();
   $("#showcf").onclick=()=>{$("#cfbox").hidden=false;$("#cod").focus()};
   const confere=()=>{const c=$("#cod").value.trim();if(c)location.search="?c="+encodeURIComponent(c)};
   $("#cf").onclick=confere;$("#cod").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();confere()}});
