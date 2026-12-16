@@ -217,6 +217,9 @@ async function gerarCert7(PDFLib,o){
     ctr(n2,tbi,8.5,L2,ly+15);ctr("Coordenadora da LADH/UFF",tr,9,L2,ly+26);ctr("SIAPE: 1317603",tr,8.5,L2,ly+36,cinza);
   }else if(rep){
     let rs=8.5;while(tbi.widthOfTextAtSize(rep.n,rs)>250&&rs>6)rs-=.25;
+    if(d.rep_assinatura){try{const bin=atob(d.rep_assinatura.split(",")[1]),by=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)by[i]=bin.charCodeAt(i);
+      const im=await doc.embedPng(by),k=Math.min(150/im.width,42/im.height),w=im.width*k,h=im.height*k;
+      pg.drawImage(im,{x:L2-w/2,y:Y(ly)-h*0.12,width:w,height:h})}catch(e){}}
     pg.drawLine({start:{x:L2-Math.max(tbi.widthOfTextAtSize(rep.n,rs),130)/2,y:Y(ly)},end:{x:L2+Math.max(tbi.widthOfTextAtSize(rep.n,rs),130)/2,y:Y(ly)},thickness:.8,color:dark});
     ctr(rep.n,tbi,rs,L2,ly+15);let cs=9;while(tr.widthOfTextAtSize(rep.c,cs)>260&&cs>6)cs-=.25;ctr(rep.c,tr,cs,L2,ly+26);
   }
@@ -360,7 +363,7 @@ async function certPdf(c){
   const sec=SETORES[c.setor]?c.setor:"P",m=ASS.meta,lg=ligaDe(c),lgImg=lg&&lg.img?b64(lg.img):null;
   const emi=new Date(c.emitido_em).toLocaleDateString("pt-BR",{timeZone:"America/Sao_Paulo"});
   return gerarCert7(PDFLib,{sector:sec,liga:lg,ligaImg:lgImg,emblema:lgImg||b64(ASS["emb_"+sec]),wm:lgImg?null:b64(ASS["wm_"+sec]),uffLockup:b64(ASS.uff),assAlan:b64(ASS.alan),assProf:b64(ASS.wanise),metaAlan:m["ass/alan.png"],metaProf:m["ass/wanise.png"],qr:matrizQR(CERT_BASE+"?c="+c.codigo),
-    d:{categoria:c.categoria||"evento",nome:san(c.nome),evento:san(c.evento),setor:(c.categoria==="membro"&&!lg)?san(c.evento):SETORES[sec],papel:san(c.papel),premio:san(c.premio),texto:san(c.texto),data:dataTexto(c.data_ini,c.data_fim),carga:String(c.carga),emissao:emi,cidade:"Niterói",codigo:c.codigo,link:"certificados.ladh.com.br",validador:{nome:san(c.resp_nome),cargo:san(c.resp_cargo)},assinatura:c.assinatura||"professor",rep_nome:san(c.rep_nome),rep_cargo:san(c.rep_cargo)}});
+    d:{categoria:c.categoria||"evento",nome:san(c.nome),evento:san(c.evento),setor:(c.categoria==="membro"&&!lg)?san(c.evento):SETORES[sec],papel:san(c.papel),premio:san(c.premio),texto:san(c.texto),data:dataTexto(c.data_ini,c.data_fim),carga:String(c.carga),emissao:emi,cidade:"Niterói",codigo:c.codigo,link:"certificados.ladh.com.br",validador:{nome:san(c.resp_nome),cargo:san(c.resp_cargo)},assinatura:c.assinatura||"professor",rep_nome:san(c.rep_nome),rep_cargo:san(c.rep_cargo),rep_assinatura:/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(c.rep_assinatura||"")?c.rep_assinatura:""}});
 }
 async function baixar(c){
   const bytes=await certPdf(c);const u=URL.createObjectURL(new Blob([bytes],{type:"application/pdf"}));
