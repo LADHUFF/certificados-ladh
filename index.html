@@ -329,7 +329,8 @@ function abreVideo(){
 function home(){
   app.innerHTML='<section class="hero"><div><h1>Seu certificado da LADH, direto no celular.</h1><p class="lead">Digite seu CPF e sua data de nascimento. O PDF sai na hora, com QR Code para qualquer pessoa conferir se é verdadeiro.</p>'
    +'<form class="panel" id="f" novalidate><h2>Buscar meus certificados</h2><label for="cpf">CPF</label><input id="cpf" type="text" inputmode="numeric" placeholder="000.000.000-00" autocomplete="off"><label for="nasc">Data de nascimento</label><input id="nasc" type="date"><button class="gold" id="go" type="submit">Buscar certificados</button><div class="res" id="res"></div>'
-   +'<p class="alt">Tem o código impresso no certificado? <button type="button" class="link" id="showcf">Conferir se é autêntico</button></p><div id="cfbox" hidden><label for="cod">Código do certificado</label><input id="cod" type="text" placeholder="LADH-XXXX-XXXX-XXXX" autocapitalize="characters"><button class="gold" id="cf" type="button" style="margin-top:12px">Conferir</button></div></form>'
+   +'<p class="alt">Tem o código impresso no certificado? <button type="button" class="link" id="showcf">Conferir se é autêntico</button></p><div id="cfbox" hidden><label for="cod">Código do certificado</label><input id="cod" type="text" placeholder="LADH-XXXX-XXXX-XXXX" autocapitalize="characters"><button class="gold" id="cf" type="button" style="margin-top:12px">Conferir</button></div>'
+   +'<p class="alt">Certificado de evento antigo, ainda sem data de nascimento? <button type="button" class="link" id="showpa">Primeiro acesso</button> · <button type="button" class="link" id="showaj">Perdi o acesso</button></p><div id="pabox" hidden></div></form>'
    +(VIDEO_URL?'<button class="vid" id="vid" type="button">▶ Assistir: a Lady se apresenta</button>':'')+'<div><span class="cnt" id="cnt" hidden><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.5-3.2 7.8-8 9-4.8-1.2-8-4.5-8-9V6z"/><path d="M8.5 12l2.5 2.5L16 9.5"/></svg><b id="cn">0</b><span>certificados emitidos e conferíveis</span></span></div></div>'
    +'<div class="art" aria-hidden="true"><div class="mini"><div class="bt"></div><div class="fr"></div><img class="em" src="data:image/png;base64,'+ASS.emb_P+'" alt=""><div class="t1">CERTIFICADO</div><div class="nm">Seu nome aparece aqui</div><div class="ln" style="top:63%"></div><div class="ln" style="top:67%;left:24%;right:24%"></div><div class="pill"></div><div class="qr"><canvas id="mq"></canvas></div><div class="scan"></div><div class="stamp"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>Autêntico</div><div class="bb"></div></div>'
    +'<div class="live" aria-hidden="true"><h3>Verificação de exemplo</h3><ul id="lv"><li><i><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i><span>Lendo o código <code>LADH-EXEMPLO</code></span></li><li><i><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i><span>Conferindo o registro de emissão</span></li><li><i><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i><span>Comparando com o QR Code do PDF</span></li><li class="fim"><i><svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></svg></i><span>Certificado autêntico</span></li></ul><small>É assim que o site confere qualquer certificado, na hora.</small></div></div></section>'
@@ -338,6 +339,26 @@ function home(){
   if(VIDEO_URL)$("#vid").onclick=abreVideo;
   vivo();contador();
   $("#showcf").onclick=()=>{$("#cfbox").hidden=false;$("#cod").focus()};
+  const caixa=(h)=>{const bx=$("#pabox");bx.innerHTML=h;bx.hidden=false;return bx};
+  const aviso2=(bx,t,erro)=>{const m=bx.querySelector(".pm");m.className="msg pm"+(erro?" err":"");m.textContent=t};
+  $("#showpa").onclick=()=>{const bx=caixa('<h3 style="margin:14px 0 4px">Primeiro acesso</h3><p class="alt" style="margin:0 0 6px">Use o nome completo e o e-mail exatamente como você informou na lista do evento. A data de nascimento que você digitar ficará guardada e será pedida nas próximas buscas.</p>'
+    +'<label for="pa_c">CPF</label><input id="pa_c" inputmode="numeric" placeholder="000.000.000-00" autocomplete="off"><label for="pa_n">Nome completo</label><input id="pa_n" autocomplete="off"><label for="pa_e">E-mail da inscrição</label><input id="pa_e" type="email" autocomplete="off"><label for="pa_d">Data de nascimento</label><input id="pa_d" type="date">'
+    +'<button class="gold" id="pa_ok" type="button" style="margin-top:12px">Confirmar e buscar</button><div class="pm"></div>');
+    mascara($("#pa_c"));$("#pa_c").focus();
+    $("#pa_ok").onclick=async()=>{const c=$("#pa_c").value,n=$("#pa_n").value.trim(),e=$("#pa_e").value.trim(),d=$("#pa_d").value;
+      if(c.replace(/\D/g,"").length!=11||n.length<5||!e||!d)return aviso2(bx,"Preencha todos os campos.",1);
+      $("#pa_ok").disabled=true;const r=await sb.rpc("cert_primeiro_acesso",{p_cpf:c,p_nome:n,p_email:e,p_nasc:d});$("#pa_ok").disabled=false;
+      if(r.error)return aviso2(bx,r.error.message,1);
+      $("#cpf").value=c;$("#nasc").value=d;bx.hidden=true;$("#f").requestSubmit()}};
+  $("#showaj").onclick=()=>{const bx=caixa('<h3 style="margin:14px 0 4px">Perdi o acesso</h3><p class="alt" style="margin:0 0 6px">Não lembra o e-mail da inscrição ou o primeiro acesso não funcionou? Envie o pedido: a equipe da LADH confere e libera o seu acesso.</p>'
+    +'<label for="aj_c">CPF</label><input id="aj_c" inputmode="numeric" placeholder="000.000.000-00" autocomplete="off"><label for="aj_n">Nome completo</label><input id="aj_n" autocomplete="off"><label for="aj_e">Seu e-mail atual</label><input id="aj_e" type="email" autocomplete="off"><label for="aj_m">Qual evento? (opcional)</label><input id="aj_m" maxlength="300" placeholder="Ex.: Palestra de agosto de 2025">'
+    +'<button class="gold" id="aj_ok" type="button" style="margin-top:12px">Enviar pedido</button><div class="pm"></div>');
+    mascara($("#aj_c"));$("#aj_c").focus();
+    $("#aj_ok").onclick=async()=>{const c=$("#aj_c").value,n=$("#aj_n").value.trim(),e=$("#aj_e").value.trim();
+      if(c.replace(/\D/g,"").length!=11||n.length<5||!e)return aviso2(bx,"Preencha CPF, nome completo e e-mail.",1);
+      $("#aj_ok").disabled=true;const r=await sb.rpc("cert_pedir_ajuda",{p_cpf:c,p_nome:n,p_email:e,p_msg:$("#aj_m").value});$("#aj_ok").disabled=false;
+      if(r.error)return aviso2(bx,r.error.message,1);
+      aviso2(bx,"Pedido enviado. A equipe da LADH vai conferir e liberar o seu acesso; depois, use o Primeiro acesso com o e-mail que você informou aqui.");$("#aj_ok").hidden=true}};
   const confere=()=>{const c=$("#cod").value.trim();if(c)location.search="?c="+encodeURIComponent(c)};
   $("#cf").onclick=confere;$("#cod").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();confere()}});
   $("#f").onsubmit=async ev=>{ev.preventDefault();
